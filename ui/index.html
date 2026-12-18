@@ -1,0 +1,592 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Cyclone Atlas</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <header>
+      <div class="brand">
+        <img src="mark.png" width="36" height="36" alt="" /><b
+          >Cyclone <em>Atlas</em></b
+        >
+      </div>
+      <span id="workspaceStatus" role="status"></span>
+      <div class="headMeta"><i></i> NOAA / IBTrACS</div>
+      <button class="quiet" id="toolsOpen">Tools</button
+      ><button class="quiet" id="fingerprintOpen">Season fingerprint</button
+      ><button class="quiet" id="recordsOpen">Storm record book</button
+      ><button class="quiet" id="appearance">Appearance</button
+      ><button class="quiet" id="about">ⓘ &nbsp; Archive data</button
+      ><button id="cinema" class="quiet">⛶ &nbsp; Cinema view</button>
+    </header>
+    <main>
+      <section class="workspace" aria-label="Globe and timeline">
+        <div class="stage" id="stage">
+          <canvas
+            id="globe"
+            tabindex="0"
+            aria-label="Interactive globe. Drag to rotate, use the wheel to zoom, or use arrow keys. Select a track to inspect it."
+          ></canvas>
+          <canvas
+            id="flatMap"
+            tabindex="0"
+            hidden
+            aria-label="Interactive flat world map"
+          ></canvas>
+          <div id="hoverPreview" hidden></div>
+          <div id="mapNotice" hidden role="status">
+            Click the globe or map to choose a search location. Escape cancels.
+          </div>
+          <canvas id="effects" aria-hidden="true"></canvas>
+          <div id="labels" aria-hidden="true"></div>
+          <div id="cinemaCaption">
+            <span class="over">TROPICAL CYCLONE ARCHIVE</span>
+            <h2 id="cinemaTitle">Global tracks</h2>
+            <p id="cinemaDate"></p>
+          </div>
+          <div id="cinemaLegend"></div>
+          <div id="cinemaControls" class="cinemaControls">
+            <button id="cinemaPlay">▷ Play history</button
+            ><input
+              id="cinemaScrub"
+              type="range"
+              min="0"
+              max="1000"
+              value="1000"
+              aria-label="Cinema timeline"
+            /><button id="cinemaRotate" aria-pressed="true">
+              ↻ Auto-rotate</button
+            ><button id="cinemaAppearance">Appearance</button>
+          </div>
+          <div id="landfallCard" hidden>
+            <button id="closeLandfall" aria-label="Close landfall observation">
+              ×</button
+            ><strong id="landfallName"></strong>
+            <p id="landfallDate"></p>
+            <p id="landfallValues"></p>
+            <small id="landfallSource"></small>
+          </div>
+          <span id="lightingNote" hidden></span>
+          <div class="mapTitle">
+            <div class="over"><i></i> TROPICAL CYCLONE ARCHIVE</div>
+            <h1 id="mapTitle">Global tracks</h1>
+            <p id="summary" aria-live="polite">Reading the local archive…</p>
+          </div>
+          <div class="mapTools">
+            <select id="projection" aria-label="Map projection">
+              <option value="globe">Globe</option>
+              <option value="flat">Flat map</option>
+            </select>
+            <button id="plus" title="Zoom in" aria-label="Zoom in">+</button
+            ><button id="minus" title="Zoom out" aria-label="Zoom out">−</button
+            ><button
+              id="resetView"
+              title="Reset globe orientation"
+              aria-label="Reset globe orientation"
+            >
+              ⌖
+            </button>
+          </div>
+          <div class="mapFoot">
+            <span id="coords">ORTHOGRAPHIC</span
+            ><button id="rotate" class="pill" aria-pressed="true">
+              <span>↻</span> Auto-rotate
+            </button>
+          </div>
+          <div id="busy">Loading the storm archive…</div>
+          <div id="empty" hidden>No tracks match these filters.</div>
+          <button id="exitCinema" hidden>↙ &nbsp; Exit cinema</button>
+        </div>
+        <section class="timeline">
+          <div class="timelineTop">
+            <h2 id="timeTitle">Archive timeline</h2>
+            <span id="playDate" class="mono"></span
+            ><button id="play" class="control">▶ &nbsp; Play history</button>
+          </div>
+          <div
+            id="intensityStrip"
+            hidden
+            aria-label="Storm intensity through time"
+          >
+            <div id="intensityBands"></div>
+            <span id="intensityNeedle"></span>
+          </div>
+          <div class="chartwrap">
+            <canvas id="hist"></canvas
+            ><input
+              id="scrub"
+              type="range"
+              min="0"
+              max="1000"
+              value="1000"
+              aria-label="Scrub through the visible history"
+            />
+          </div>
+          <div class="axis">
+            <span id="yearLeft"></span
+            ><span id="axisText">Tracks per season</span
+            ><span id="yearRight"></span>
+          </div>
+        </section>
+      </section>
+      <aside>
+        <div class="asideTop">
+          <span class="over">EXPLORER</span>
+          <h2>Storm archive</h2>
+        </div>
+        <div class="tabs">
+          <button id="filterTab" aria-pressed="true">Map filters</button
+          ><button id="listTab" aria-pressed="false">Storm index</button>
+        </div>
+        <div id="filters" class="scroll">
+          <fieldset>
+            <legend>Camera view</legend>
+            <select id="cameraPreset" aria-label="Camera view">
+              <option value="global">Global</option>
+              <option value="NA">Atlantic</option>
+              <option value="EP">Eastern Pacific</option>
+              <option value="WP">Western Pacific</option>
+              <option value="NI">North Indian Ocean</option>
+              <option value="SI">South Indian Ocean</option>
+              <option value="SP">South Pacific</option>
+              <option value="SA">South Atlantic</option>
+              <option value="AZ">Arizona</option>
+            </select>
+          </fieldset>
+          <fieldset>
+            <legend>Map layer</legend>
+            <div class="layers" id="layers">
+              <button data-mode="tracks" aria-pressed="true">Tracks</button
+              ><button data-mode="density">Density</button
+              ><button data-mode="landfalls">Landfalls</button>
+            </div>
+          </fieldset>
+          <fieldset>
+            <legend>Ocean basin</legend>
+            <select id="basin" aria-label="Ocean basin">
+              <option value="">All basins</option>
+            </select>
+          </fieldset>
+          <fieldset>
+            <legend>Season range</legend>
+            <div class="pair">
+              <label>From<select id="from"></select></label
+              ><label>Through<select id="to"></select></label>
+            </div>
+            <div class="presets">
+              <button id="allYears">All years</button
+              ><button id="modern">Since 1980</button
+              ><button id="latest">Latest season</button>
+            </div>
+          </fieldset>
+          <fieldset>
+            <legend>Peak wind band</legend>
+            <select
+              id="intensity"
+              aria-label="Peak one-minute wind band"
+            ></select>
+          </fieldset>
+          <fieldset>
+            <legend>Track selection</legend>
+            <select id="trackType" aria-label="Track type">
+              <option value="all">All archive track types</option>
+              <option value="primary">Main + provisional tracks</option>
+              <option value="main">Main tracks only</option>
+              <option value="spur">Alternate tracks only</option></select
+            ><label class="check"
+              ><input id="az" type="checkbox" /> Centers recorded in
+              Arizona</label
+            >
+          </fieldset>
+          <div class="sectionLine"></div>
+          <div class="legendHead">
+            <h3 id="legendTitle">Track intensity</h3>
+            <span id="legendUnit">MPH</span>
+          </div>
+          <div id="legend"></div>
+          <p id="method" class="muted"></p>
+          <button id="clear" class="reset">Reset filters ↺</button>
+        </div>
+        <div id="index" class="scroll" hidden>
+          <label class="searchLabel" for="query">Find a storm</label
+          ><input
+            id="query"
+            type="search"
+            placeholder="Name, season or NOAA ID…"
+          />
+          <div id="listInfo" class="listInfo"></div>
+          <div id="results"></div>
+          <button class="reset" id="more">Show more tracks</button>
+        </div>
+        <div id="detail" class="scroll" hidden></div>
+      </aside>
+    </main>
+    <dialog id="toolModal">
+      <div class="dialogHead">
+        <div>
+          <div class="over">TOOLS</div>
+          <h2>Explore and save</h2>
+        </div>
+        <button id="closeTools" aria-label="Close tools">×</button>
+      </div>
+      <div id="toolTabs" class="discoverTabs">
+        <button data-tool="compare">Compare storms</button
+        ><button data-tool="collections">Collections</button
+        ><button data-tool="near">Nearby storms</button
+        ><button data-tool="export">Export</button>
+      </div>
+      <section id="comparePanel">
+        <div class="comparePickers">
+          <label
+            >Storm A<input
+              id="compareSearchA"
+              type="search"
+              aria-label="Search storm A" /><select
+              id="compareA"
+              aria-label="Storm A"
+            ></select></label
+          ><label
+            >Storm B<input
+              id="compareSearchB"
+              type="search"
+              aria-label="Search storm B" /><select
+              id="compareB"
+              aria-label="Storm B"
+            ></select></label
+          ><label
+            >Align by<select id="compareAlign">
+              <option value="start">First recorded position</option>
+              <option value="wind">Peak U.S. wind</option>
+              <option value="land">First recorded landfall</option>
+            </select></label
+          >
+        </div>
+        <p id="compareStatus" class="muted"></p>
+        <canvas
+          id="compareMap"
+          role="img"
+          aria-label="Two storm paths on a shared world map"
+        ></canvas>
+        <div id="compareReadings"></div>
+        <div class="comparePlayback">
+          <button id="comparePlay">▷ Play comparison</button
+          ><input
+            id="compareScrub"
+            type="range"
+            min="0"
+            max="1000"
+            value="1000"
+            aria-label="Comparison timeline"
+          /><span id="compareClock"></span>
+        </div>
+      </section>
+      <section id="collectionsPanel" hidden>
+        <label
+          >Find saved storms<input
+            id="collectionSearch"
+            type="search"
+            placeholder="Name, group or notes"
+        /></label>
+        <div id="savedEditor" hidden>
+          <h3 id="savedTitle"></h3>
+          <input id="savedID" type="hidden" /><label
+            >Collection<input id="savedGroup" maxlength="100" /></label
+          ><label
+            >Notes<textarea
+              id="savedNote"
+              maxlength="5000"
+              rows="6"
+            ></textarea></label
+          ><button id="saveNote" class="primary">Save storm and notes</button
+          ><button id="cancelNote">Cancel</button>
+        </div>
+        <p id="collectionStatus" role="status"></p>
+        <div id="collectionList"></div>
+      </section>
+      <section id="nearPanel" hidden>
+        <p class="muted">
+          Find closest recorded storm centers across the worldwide archive.
+        </p>
+        <form id="nearForm">
+          <label
+            >Latitude (−90 to 90)<input
+              id="nearLat"
+              type="number"
+              min="-90"
+              max="90"
+              step="any"
+              required
+              placeholder="Latitude" /></label
+          ><label
+            >Longitude (−180 to 180)<input
+              id="nearLon"
+              type="number"
+              min="-180"
+              max="180"
+              step="any"
+              required
+              placeholder="Longitude" /></label
+          ><label
+            >Radius in miles<input
+              id="nearRadius"
+              type="number"
+              min=".1"
+              step="any"
+              required
+              value="300" /></label
+          ><button type="submit" class="primary">Find nearby storms</button
+          ><button type="button" id="clearPin">Remove location marker</button
+          ><button type="button" id="pickNear">Pick a location on map</button>
+        </form>
+        <p id="nearStatus" role="status"></p>
+        <div id="nearResults"></div>
+      </section>
+      <section id="exportPanel" hidden>
+        <h3 id="exportScope"></h3>
+        <p class="muted">
+          Observation CSV uses the selected storm, or all tracks matching the
+          main map filters. Record-book rankings have their own CSV button.
+        </p>
+        <button id="exportObservations">Export observations CSV</button
+        ><button id="exportImage">Export current map PNG</button>
+        <p id="exportStatus" role="status"></p>
+      </section>
+    </dialog>
+    <dialog id="discoverModal">
+      <div class="dialogHead">
+        <div>
+          <span class="over">ARCHIVE EXPLORER</span>
+          <h2>Discover storm history</h2>
+        </div>
+        <button id="closeDiscover" aria-label="Close archive explorer">
+          ×
+        </button>
+      </div>
+      <div class="discoverTabs">
+        <button id="fingerprintTab" aria-pressed="true">
+          Season fingerprint</button
+        ><button id="recordTab" aria-pressed="false">Storm record book</button>
+      </div>
+      <div class="discoverControls">
+        <label>Ocean basin<select id="discoverBasin"></select></label
+        ><label
+          >Track types<select id="discoverType">
+            <option value="main">Main tracks only</option>
+            <option value="primary">Main + provisional tracks</option>
+            <option value="all">All archive track types</option>
+          </select></label
+        >
+        <label id="seasonControls"
+          >Season<select id="fingerprintYear"></select
+        ></label>
+        <div id="recordControls" hidden>
+          <label>From season<select id="recordFrom"></select></label
+          ><label>Through season<select id="recordTo"></select></label>
+        </div>
+      </div>
+      <p id="discoverScope" class="muted"></p>
+      <section id="fingerprintPanel">
+        <div class="fingerprintHead">
+          <h2 id="fingerprintTitle"></h2>
+          <button id="seasonGlobe" class="primary">
+            Explore season on globe
+          </button>
+        </div>
+        <div id="seasonStats" class="seasonStats"></div>
+        <figure class="fingerprintFigure">
+          <canvas
+            id="fingerprintMap"
+            role="img"
+            aria-label="Season tracks with intensity colors and white dots at first recorded positions"
+          ></canvas>
+          <figcaption>
+            White dots mark first recorded positions. Track colors follow U.S.
+            wind estimates throughout the recorded life.
+          </figcaption>
+        </figure>
+        <div class="fingerprintCharts">
+          <section>
+            <h3>First recorded positions by UTC month</h3>
+            <div id="seasonMonths"></div>
+          </section>
+          <section>
+            <h3>Peak U.S. wind bands</h3>
+            <div id="seasonBands"></div>
+          </section>
+        </div>
+        <p id="seasonCoverage" class="muted"></p>
+        <p id="seasonEmpty" hidden>
+          No tracks are available for this selection.
+        </p>
+        <div class="discoveryTable">
+          <table>
+            <thead>
+              <tr>
+                <th>Storm</th>
+                <th>First observation</th>
+                <th>Peak U.S. wind</th>
+                <th>Lowest pressure</th>
+              </tr>
+            </thead>
+            <tbody id="seasonRows"></tbody>
+          </table>
+        </div>
+      </section>
+      <section id="recordPanel" hidden>
+        <label class="recordMetricLabel"
+          >Rank tracks by<select id="recordMetric"></select
+        ></label>
+        <button id="exportRecords">Export records CSV</button
+        ><span id="recordExportStatus" role="status"></span>
+        <h2 id="recordHeading"></h2>
+        <p id="recordCoverage" class="muted"></p>
+        <div class="discoveryTable">
+          <table>
+            <thead>
+              <tr>
+                <th>Rank</th>
+                <th>Storm</th>
+                <th>Season</th>
+                <th>Basin</th>
+                <th id="recordUnit"></th>
+              </tr>
+            </thead>
+            <tbody id="recordRows"></tbody>
+          </table>
+        </div>
+        <p id="recordEmpty" hidden>No eligible tracks match these filters.</p>
+        <button id="recordMore" class="reset">Show more records</button>
+      </section>
+      <details class="discoveryMethods">
+        <summary>How these summaries are calculated</summary>
+        <p>
+          Main tracks are selected by default. Counts refer to track IDs. Early
+          archives can contain multiple IDs for the same physical storm. Basin
+          filters include each track that entered that basin and show its full
+          recorded path.
+        </p>
+        <p>
+          Wind rankings use U.S. agency one-minute sustained winds across all
+          recorded phases. Pressure uses WMO estimates where present, then U.S.
+          estimates. Missing measurements are excluded from their rankings.
+          Equal values share a rank. Rankings use unrounded values.
+        </p>
+        <p>
+          Observed lifespan spans the first through last recorded UTC fix and
+          includes all phases and gaps. Distance sums great-circle steps between
+          adjacent fixes, skipping gaps longer than 48 hours. Single-fix tracks
+          are excluded from lifespan and distance rankings. North and south
+          rankings use the most extreme recorded latitude. All results describe
+          the available archive snapshot.
+        </p>
+        <p>
+          Season labels follow NOAA, including Southern Hemisphere seasons
+          spanning calendar years. Monthly charts group first recorded positions
+          by UTC calendar month. First positions can represent a later stage in
+          a storm's life when earlier observations are missing.
+        </p>
+      </details>
+    </dialog>
+    <dialog id="appearanceModal">
+      <div class="dialogHead">
+        <div class="over">APPEARANCE</div>
+        <button id="closeAppearance" aria-label="Close appearance">×</button>
+      </div>
+      <h2>Make the globe yours</h2>
+      <label class="sliderLabel" for="graphics">Graphics preset</label
+      ><select id="appearance-graphics">
+        <option value="low">
+          Low · lighter textures, reduced glow, 20 fps
+        </option>
+        <option value="balanced" selected>
+          Balanced · medium textures, 30 fps
+        </option>
+        <option value="high">High · full textures, 60 fps</option>
+      </select>
+      <label class="sliderLabel" for="appearance-thickness"
+        >Track thickness<output id="value-thickness"></output></label
+      ><input
+        id="appearance-thickness"
+        type="range"
+        min=".5"
+        max="3"
+        step=".05"
+      />
+      <label class="sliderLabel" for="appearance-glow"
+        >Track glow<output id="value-glow"></output></label
+      ><input id="appearance-glow" type="range" min="0" max="2" step=".05" />
+      <label class="sliderLabel" for="appearance-labels"
+        >Label size<output id="value-labels"></output></label
+      ><input id="appearance-labels" type="range" min="8" max="17" step=".5" />
+      <label class="sliderLabel" for="appearance-background"
+        >Background brightness<output id="value-background"></output></label
+      ><input
+        id="appearance-background"
+        type="range"
+        min="0"
+        max="100"
+        step="1"
+      />
+      <label class="colorLabel" for="appearance-ocean"
+        >Ocean color<input id="appearance-ocean" type="color"
+      /></label>
+      <label class="check"
+        ><input id="appearance-dayNight" type="checkbox" />Day / night
+        shading</label
+      >
+      <label class="check"
+        ><input id="appearance-oceanLabels" type="checkbox" />Ocean
+        labels</label
+      >
+      <label class="check"
+        ><input id="appearance-fade" type="checkbox" />Fade older trails during
+        playback</label
+      >
+      <label class="check"
+        ><input id="appearance-motion" type="checkbox" />Animated markers and
+        smooth camera</label
+      >
+      <p class="muted">
+        Day / night uses the selected observation time, the playback date, or
+        the current UTC time. Solar shading is approximate.
+      </p>
+      <button id="appearanceReset" class="reset">
+        Restore appearance defaults
+      </button>
+      <p id="appearanceStatus" role="status">Settings save on this PC.</p>
+    </dialog>
+    <dialog id="aboutModal">
+      <div class="dialogHead">
+        <div class="over">DATA SOURCE</div>
+        <button id="closeAbout" aria-label="Close archive data">×</button>
+      </div>
+      <h2>About this archive</h2>
+      <p id="archiveInfo"></p>
+      <p>
+        NOAA’s International Best Track Archive for Climate Stewardship, v4r01,
+        combines observations from agencies around the world. Earlier records
+        have gaps, and some systems appear under multiple track IDs.
+      </p>
+      <p>
+        Colors use U.S. agency one-minute sustained winds. WMO winds appear
+        separately in storm details because averaging periods vary. Gray tracks
+        retain positions with no U.S. wind estimate.
+      </p>
+      <p>
+        Landfalls use U.S. agency landfall records and offshore fixes where
+        IBTrACS indicates land in the following interval. Density counts
+        distinct matching track IDs with at least one fix in each 2° cell.
+      </p>
+      <div class="source">
+        Gahtan et al. (2024) · NOAA NCEI<br />DOI 10.25921/82ty-9e16<br />Cartography
+        and shaded relief · Natural Earth
+      </div>
+      <button id="update" class="primary">Check NOAA for updates</button>
+      <p id="updateStatus" role="status"></p>
+    </dialog>
+    <script type="module" src="main.js"></script>
+  </body>
+</html>

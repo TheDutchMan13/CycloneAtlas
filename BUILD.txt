@@ -1,0 +1,25 @@
+﻿CYCLONE ATLAS — BUILD FROM SOURCE
+
+The finished executable is in the parent folder. To build a new Windows x64
+copy, install Go 1.23 or later and open a terminal in this Source folder.
+Run the following in PowerShell. Go downloads the pinned dependencies on the
+first build. The globe, map and snapshot are already included.
+
+$env:GOOS = "windows"
+$env:GOARCH = "amd64"
+$env:CGO_ENABLED = "0"
+go build -buildvcs=false -trimpath -ldflags="-s -w -H=windowsgui" -o CycloneAtlas.exe .
+
+The Go host opens the atlas in a native Windows WebView2 window. It serves
+bundled assets on a temporary loopback port and closes the server when the
+window exits. The WebGL renderer and archive explorer are in ui. The Windows
+icon and DPI manifest are already compiled into rsrc_windows_amd64.syso.
+If you edit winres, rebuild the resource with go-winres make --arch amd64.
+
+The runtime updater reads NOAA's official global v4r01 CSV. To make a new
+bundled snapshot during development, download that CSV and run:
+
+go run ./cmd/pack path/to/ibtracs.ALL.list.v04r01.csv ui/snapshot.gz YYYY-MM-DD
+
+Use the UTC revision date from the response Last-Modified header. Also
+update the embedded snapshot timestamp in server.go. Then rebuild the EXE.
